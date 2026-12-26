@@ -23,42 +23,48 @@ timezone: +5
 #t:
   timezone: -5
 
-# generalGrievous section #generalGrievous
+section generalGrievous section #generalGrievous
 
-## t section #t
+section t section #t
 
 2023-05-01: this is an event in asia or something
 
 2023-05-01: this is an event in the  uk timezone
 #generalGrievous
 
-# UK section
+endSection
+endSection
+section UK section
 
 2023-05-01: this is an event in the UK timezone
 
 #generalGrievous
 
-2023-05-01: this`;
+2023-05-01: this
+endSection`;
 
 export const now10 = `now: event`;
 
 export const grievous277 = `
-# generalGrievous section #generalGrievous
+section generalGrievous section #generalGrievous
 
-## t section #t
+section t section #t
 
 2023-05-01: this is an event in asia or something
 
 2023-05-01: this is an event in the  uk timezone
 #generalGrievous
 
-# UK section
+endSection
+endSection
+section UK section
 
 2023-05-01: this is an event in the UK timezone
 
 #generalGrievous
 
-2023-05-01: this`;
+2023-05-01: this
+endSection`;
 
 export const basic = `
 key: value
@@ -112,7 +118,7 @@ export const eventsWithTz = `
 title: this is titel
 description: this si descriptin
 
-# West Coast #hang10
+section West Coast #hang10
 tz: +6
 
 2025-09-14: Date
@@ -127,7 +133,8 @@ sup party people?
 
 2025-09-14: [] ok
 
-# East Coast
+endSection
+section East Coast
 timezone: America/Seattle
 
 2025-06-13 / 5 months: [x] ok
@@ -141,13 +148,14 @@ after !mae - 5 weeks: ok
 id: corn
 
 by !corn / 3 days: ok
+endSection
 `;
 
 export const eventsWithFromAndToTz = `
 title: this is titel
 description: this si descriptin
 
-group West Coast #hang10
+section West Coast #hang10
 tz: +6
 
 2025-09-14: Date
@@ -164,9 +172,9 @@ sup party people?
 timezone:
   from: America/New_York
   to: America/Los_Angeles
-endGroup
+endSection
 
-group East Coast
+section East Coast
 timezone: America/Seattle
 
 2025-06-13 / 5 months: [x] ok
@@ -179,7 +187,7 @@ timezone: Europe/Amsterdam
 after !mae - 5 weeks: ok
 id: corn
 
-endGroup
+endSection
 
 by !corn / 3 days: ok
 `

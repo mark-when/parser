@@ -67,6 +67,11 @@ import {
 } from "./regex.js";
 import type { Recurrence } from "./dateRange/checkRecurrence.js";
 import { dateRangeToString } from "./utilities/dateRangeToString.js";
+import {
+  formatEventDateRange,
+  type FormatEventDateRangeOptions,
+} from "./utilities/formatEventDateRange.js";
+import type { CustomDateSyntaxRule } from "./dateRange/customDateSyntax.js";
 import { mapUrls, toArray as toArraySorted } from "./utilities/urls.js";
 import { set as headerSet } from "./utilities/header.js";
 import { entrySet } from "./utilities/properties.js";
@@ -120,6 +125,9 @@ export {
   toDateRange,
   toDateRangeIso,
   dateRangeToString,
+  formatEventDateRange,
+  FormatEventDateRangeOptions,
+  CustomDateSyntaxRule,
   DateTimeGranularity,
   DateFormat,
   DateRange,

@@ -187,6 +187,8 @@ export class DateRangePart implements DateRange {
   definition: Range;
   recurrence?: Recurrence;
   isRelative: boolean;
+  /** Index of the custom dateFormat rule that parsed this range. */
+  customDateRule?: number;
   recurrenceRangeInText?: Range;
   fromRelativeTo?: { path: Path; dt: DateTime };
   toRelativeTo?: { path: Path; dt: DateTime };
@@ -481,6 +483,8 @@ export class Event {
   supplemental: MarkdownBlock[];
   matchedListItems: Range[];
   isRelative: boolean;
+  /** Index of the custom dateFormat rule that parsed this range. */
+  customDateRule?: number;
   fromRelativeTo?: { path: Path; dt: DateTimeIso };
   toRelativeTo?: { path: Path; dt: DateTimeIso };
   id?: string;
@@ -523,6 +527,7 @@ export class Event {
     this.percent = eventDescription.percent;
     this.completed = eventDescription.completed;
     this.isRelative = dateRange.isRelative;
+    this.customDateRule = dateRange.customDateRule;
     this.fromRelativeTo = dateRange.fromRelativeTo
       ? {
           path: dateRange.fromRelativeTo.path,

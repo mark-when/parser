@@ -7,11 +7,10 @@ import {
   Range,
   RangeType,
 } from "../Types.js";
-import { roundDateUp } from "./utils.js";
 
 type CustomDateSyntaxPriority = "first" | "last" | "only";
 
-type CustomDateSyntaxRule = {
+export type CustomDateSyntaxRule = {
   name?: string;
   pattern?: unknown;
   from?: unknown;
@@ -19,6 +18,11 @@ type CustomDateSyntaxRule = {
   to?: unknown;
   toFormat?: unknown;
   duration?: unknown;
+  output?: {
+    template: string;
+    fromFormat?: string;
+    toFormat?: string;
+  };
 };
 
 type CompiledCustomDateSyntaxRule = CustomDateSyntaxRule & {
@@ -32,6 +36,8 @@ export type CompiledCustomDateSyntax = {
 };
 
 const validPriorities = new Set(["first", "last", "only"]);
+
+type ParsedCustomDateTime = GranularDateTime & { dateTime: DateTime };
 
 function syntaxConfig(context: ParsingContext) {
   const config = context.header?.dateFormat;
@@ -61,7 +67,7 @@ function dateFormatError(context: ParsingContext, message: string) {
 }
 
 export function getCustomDateSyntax(
-  context: ParsingContext
+  context: ParsingContext,
 ): CompiledCustomDateSyntax | undefined {
   if (context.customDateSyntax) {
     return context.customDateSyntax;
@@ -79,7 +85,7 @@ export function getCustomDateSyntax(
     } else {
       dateFormatError(
         context,
-        `priority must be one of "first", "last", or "only"`
+        `priority must be one of "first", "last", or "only"`,
       );
     }
   }
@@ -127,14 +133,14 @@ export function getCustomDateSyntax(
 }
 
 export function customDateSyntaxPriority(
-  context: ParsingContext
+  context: ParsingContext,
 ): CustomDateSyntaxPriority {
   return getCustomDateSyntax(context)?.priority ?? "last";
 }
 
 export function isCustomDateSyntaxEventStart(
   line: string,
-  context: ParsingContext
+  context: ParsingContext,
 ) {
   return !!matchCustomDateSyntaxRule(line, context);
 }
@@ -175,7 +181,9 @@ function template(raw: unknown, match: RegExpMatchArray): string | undefined {
   return raw.replace(/\$(\d+)/g, (_, index) => match[Number(index)] ?? "");
 }
 
-function granularityFromFormat(format: string): DateTimeGranularity {
+export function granularityFromFormat(format: string): DateTimeGranularity {
+  // Quoted literals (and escaped apostrophes) do not describe precision.
+  format = format.replace(/'[^']*(?:''[^']*)*'/g, "");
   if (/[ms]/.test(format)) {
     return "minute";
   }
@@ -185,10 +193,10 @@ function granularityFromFormat(format: string): DateTimeGranularity {
   if (/[dD]/.test(format)) {
     return "day";
   }
-  if (/[WL]/.test(format)) {
+  if (/[W]/.test(format)) {
     return "week";
   }
-  if (/[M]/.test(format)) {
+  if (/[ML]/.test(format)) {
     return "month";
   }
   if (/[yku]/.test(format)) {
@@ -200,8 +208,8 @@ function granularityFromFormat(format: string): DateTimeGranularity {
 function parseDateTime(
   value: string,
   format: string,
-  context: ParsingContext
-): GranularDateTime | undefined {
+  context: ParsingContext,
+): ParsedCustomDateTime | undefined {
   let dateTime: DateTime;
   try {
     dateTime =
@@ -221,8 +229,12 @@ function parseDateTime(
     return;
   }
   return {
+    dateTime,
     dateTimeIso: dateTime.toISO()!,
-    granularity: format.toLowerCase() === "iso" ? "instant" : granularityFromFormat(format),
+    granularity:
+      format.toLowerCase() === "iso"
+        ? "instant"
+        : granularityFromFormat(format),
   };
 }
 
@@ -230,8 +242,8 @@ function parseDatePart(
   part: unknown,
   format: unknown,
   match: RegExpMatchArray,
-  context: ParsingContext
-): GranularDateTime | undefined {
+  context: ParsingContext,
+): ParsedCustomDateTime | undefined {
   if (typeof part === "object" && part !== null && !Array.isArray(part)) {
     const objectPart = part as Record<string, unknown>;
     const objectFormat = objectPart.format ?? format;
@@ -254,13 +266,15 @@ function parseDatePart(
     return;
   }
   const value =
-    typeof part === "undefined" ? match[0] : template(part, match) ?? match[0];
+    typeof part === "undefined"
+      ? match[0]
+      : (template(part, match) ?? match[0]);
   return parseDateTime(value, stringFormat, context);
 }
 
 function durationFromString(
   rawDuration: unknown,
-  match: RegExpMatchArray
+  match: RegExpMatchArray,
 ): DurationLikeObject | undefined {
   const duration = template(rawDuration, match);
   if (!duration) {
@@ -305,7 +319,7 @@ export function getDateRangeFromCustomDateSyntaxMatch(
   line: string,
   i: number,
   lengthAtIndex: number[],
-  context: ParsingContext
+  context: ParsingContext,
 ): DateRangePart | undefined {
   const matched = matchCustomDateSyntaxRule(line, context);
   if (!matched) {
@@ -322,7 +336,7 @@ export function getDateRangeFromCustomDateSyntaxMatch(
     matched.rule.from,
     matched.rule.fromFormat,
     matched.match,
-    context
+    context,
   );
   if (!from) {
     context.parseMessages.push({
@@ -335,22 +349,16 @@ export function getDateRangeFromCustomDateSyntaxMatch(
     return;
   }
 
-  const fromDateTime = DateTime.fromISO(from.dateTimeIso, {
-    setZone: true,
-    zone: context.timezone,
-  });
+  const fromDateTime = from.dateTime;
   let toDateTime: DateTime | undefined;
   const to = parseDatePart(
     matched.rule.to,
     matched.rule.toFormat,
     matched.match,
-    context
+    context,
   );
   if (to) {
-    toDateTime = DateTime.fromISO(roundDateUp(to, context), {
-      setZone: true,
-      zone: context.timezone,
-    });
+    toDateTime = roundCustomDateUp(to);
   }
 
   if (!toDateTime) {
@@ -361,15 +369,15 @@ export function getDateRangeFromCustomDateSyntaxMatch(
   }
 
   if (!toDateTime) {
-    toDateTime = DateTime.fromISO(roundDateUp(from, context), {
-      setZone: true,
-      zone: context.timezone,
-    });
+    toDateTime = roundCustomDateUp(from);
   }
 
   context.ranges.push(dateRangeInText);
 
-  const colonIndex = line.indexOf(":", matched.indexOfDateRange);
+  const colonIndex = line.indexOf(
+    ":",
+    matched.indexOfDateRange + matched.datePart.length,
+  );
   const colon: Range = {
     type: RangeType.DateRangeColon,
     from: lengthAtIndex[i] + colonIndex,
@@ -392,7 +400,7 @@ export function getDateRangeFromCustomDateSyntaxMatch(
   };
   context.ranges.push(definition);
 
-  return new DateRangePart({
+  const result = new DateRangePart({
     from: fromDateTime,
     to: toDateTime,
     originalString: matched.datePart,
@@ -401,4 +409,15 @@ export function getDateRangeFromCustomDateSyntaxMatch(
     isRelative: false,
     definition,
   });
+  result.customDateRule = getCustomDateSyntax(context)!.rules.indexOf(
+    matched.rule,
+  );
+  return result;
+}
+
+function roundCustomDateUp(part: ParsedCustomDateTime): DateTime {
+  // Retain the named timezone for calendar arithmetic across DST boundaries.
+  return ["instant", "hour", "minute"].includes(part.granularity)
+    ? part.dateTime
+    : part.dateTime.plus({ [part.granularity]: 1 });
 }

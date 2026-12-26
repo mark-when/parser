@@ -2,21 +2,26 @@ import { Foldable, parse } from "../src";
 
 describe("foldables", () => {
   test("group foldables", () => {
-    const mw = parse(`
-# 1
-## 2
-### 3
-#### 4
-##### 5
+    const source = `
+section 1
+section 2
+section 3
+section 4
+section 5
 2021: an event
 
-2022: last event`);
+2022: last event
+endSection
+endSection
+endSection
+endSection
+endSection`;
 
-    const foldables = mw.foldables;
+    const foldables = parse(source).foldables;
     expect(Object.keys(foldables).length).toBe(6);
     expect(foldables[1]).toEqual({
-      foldStartIndex: 4,
-      endIndex: 63,
+      foldStartIndex: 10,
+      endIndex: source.length,
       startIndex: 1,
       startLine: 1,
       type: "section",

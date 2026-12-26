@@ -7,7 +7,10 @@ import { Range, RangeType } from "../Types.js";
 import { ParsingContext } from "../ParsingContext.js";
 import * as rrule from "@markwhen/rrule";
 import type { Options } from "@markwhen/rrule";
-const { RRule } = rrule;
+// Node ESM exposes this dependency's CommonJS build through its default export;
+// bundlers resolve the dependency's ESM entry with named exports instead.
+export const { RRule } =
+  (Reflect.get(rrule, "default") as typeof rrule | undefined) ?? rrule;
 
 export type DurationUnit =
   | "years"

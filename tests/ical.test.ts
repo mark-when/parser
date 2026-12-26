@@ -22,7 +22,7 @@ view: \*
 #Project1: #d336b1
 ---
 
-# Welcome #welcome
+section Welcome #welcome
 now: This example timeline showcases some of markwhen's features.
 
 now: For more information, view the documentation [here](https://docs.markwhen.com) or join the [discord](https://discord.gg/3rTpUD94ac)
@@ -31,8 +31,9 @@ now: For more information, view the documentation [here](https://docs.markwhen.c
 now: Note that changes you make here are not saved
 If you want to make a new markwhen you should open a tab at the bottom or click open in the sidebar
 
-# All Projects
-## Project 1 #Project1
+endSection
+section All Projects
+section Project 1 #Project1
 // Supports ISO8601
 2023-01/2023-03: Sub task #John
 2023-03/2023-06: Sub task 2 #Michelle
@@ -43,7 +44,8 @@ More info about sub task 2
 - [ ] This one is extra
 
 2023-07: Yearly planning
-## Project 2 #Project2
+endSection
+section Project 2 #Project2
 2023-04/4 months: Larger sub task #Danielle
 
 // Supports American date formats
@@ -57,7 +59,8 @@ More info about sub task 2
 
 10/2023 - 2 months: Holiday season
 
-## Project 3
+endSection
+section Project 3
 01/2024: Project kickoff
 02/2024-04/2024: Other stuff
 
@@ -116,34 +119,41 @@ now: [More documentation](https://docs.markwhen.com/syntax/event-descriptions.ht
 
 // Events can be grouped together
 
-# Ungrouped
+endSection
+endSection
+section Ungrouped
 1/27/2024: Happy birthday
 2020-03: Covid started in the US 
 
-# Group with title
+endSection
+section Group with title
 
 Feb 2 2025: Interviewing
 Feb 8 2025: Write report
 Feb 19 2025: Presentation
 
-# Groups can contain other groups #big
+endSection
+section Groups can contain other groups #big
 
-## Smaller plan #small #nested
+section Smaller plan #small #nested
 
 1 year: Accomplish something
 
 2 years: Accomplish something else
 
-# Things are accomplished level
+endSection
+endSection
+section Things are accomplished level
 
 1 year: Things are accomplished
 
-# Sections extend across the screen
+endSection
+section Sections extend across the screen
 style: section
 
 2023: Start year
 
-## Nested section #nested
+section Nested section #nested
 
 2025: End year
 
@@ -154,7 +164,9 @@ now: [More documentation](https://docs.markwhen.com/syntax/groups-and-sections.h
 
 now: Events and groups can have tags
 
-# Tagged events #Timeline
+endSection
+endSection
+section Tagged events #Timeline
 style: section
 Feb 18 1999: back in the day #Past #The90s
 2043: in the future #TheOther90s
@@ -198,6 +210,7 @@ Feb 1 2023 every 6 months for 10 times: ...
 2024-01-08/2024-05-31: Back to school
 
 2024-05-27/2024-05-31: Final project due #milestone
+endSection
 `;
 
 describe("ical production", () => {

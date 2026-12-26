@@ -230,10 +230,11 @@ export const DATE_FORMAT_REGEX = /dateFormat:\s*d\/M\/y/;
 // A negative lookbehind would have worked... if it was supported in safari: /(?: |^)#(\w+)(?<!\d+)/
 export const TAG_REGEX = /(?:^|\s)#(?!\d+(?:\s|$))(\w+)/g;
 
-// Markdown-style section headers: # through ######
-// Captures: [1] = hashes (to determine level), [2] = title text
-// Leading whitespace is allowed (e.g., "  ## Section" is valid)
-export const MARKDOWN_SECTION_REGEX = /^\s*(#{1,6})\s+(.*)$/;
+// Delimiters occupy a whole line. In particular, section: is a YAML key.
+export const SECTION_START_REGEX = /^\s*section(?:[ \t]+(.*))?\r?$/;
+export const SECTION_END_REGEX = /^\s*endSection\s*$/;
+export const isSectionBoundary = (line: string) =>
+  SECTION_START_REGEX.test(line) || SECTION_END_REGEX.test(line);
 
 export const LIST_ITEM_REGEX = /^\s*- .*/;
 export const CHECKLIST_ITEM_REGEX = /^\s*- (\[(x|X| )?\]).*/;

@@ -6,10 +6,12 @@ describe("ided events", () => {
     const mw = parse(`title: hello
 2025-04: !id hi
 
-# Group
+section Group
 2025-06: !otherId hello
-## Section
-2026: !thirdId hello`);
+section Section
+2026: !thirdId hello
+endSection
+endSection`);
 
     expect(mw.ids["id"]).toEqual([0]);
     expect(mw.ids["otherId"]).toEqual([1, 0]);

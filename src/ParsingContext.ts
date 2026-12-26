@@ -58,7 +58,6 @@ export class ParsingContext {
   documentMessages: DocumentMessage[] = [];
   cache?: Caches;
   customDateSyntax?: CompiledCustomDateSyntax;
-  sectionLevels: number[] = [];
 
   constructor(
     now?: DateTime | string,

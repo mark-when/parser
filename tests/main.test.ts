@@ -1299,13 +1299,13 @@ by !monday 7 work days: event
 
     test.each(sp())("Before 5", (p) => {
       const markwhen = p(`
-group
+section
 July 11 2022: !monday Monday
-endGroup
+endSection
 August 18 2022: another event
-group
+section
 by !monday 7 work days: event
-endGroup
+endSection
 `);
 
       const [first, , third] = getDateRanges(markwhen);
@@ -1331,15 +1331,15 @@ January 27 2023 - 10 week days: something`);
 
     test.each(sp())("Before with buffer", (p) => {
       const markwhen = p(`
-group
+section
 July 11 2022: !monday Monday
-endGroup
+endSection
 August 18 2022: another event
-group
+section
 
 // 3 work days before !monday, for 7 business days
 by !monday 3 week days - 7 business days: event
-endGroup
+endSection
 `);
 
       const [first, , third] = getDateRanges(markwhen);
@@ -1350,15 +1350,15 @@ endGroup
 
     test.each(sp())("Before with buffer", (p) => {
       const markwhen = p(`
-group
+section
 July 11 2022: !monday Monday
-endGroup
+endSection
 August 18 2022: another event
-group
+section
 
 // 3 work days before !monday, for 7 business days
 by !monday 3 week days - 7 business days: event
-endGroup
+endSection
 `);
 
       const [first, , third] = getDateRanges(markwhen);
@@ -1675,7 +1675,7 @@ some text after`);
 
 describe("ranges", () => {
   test("ranges that abut end of string", () => {
-    const mw = parse(`
+    const source = `
 timezone: +5
 
 #generalGrievous:
@@ -1684,25 +1684,28 @@ timezone: +5
 #t:
   timezone: -5
 
-# generalGrievous #generalGrievous
+section generalGrievous #generalGrievous
 
-## t #t
+section t #t
 
 2023-05-01: this is an event in asia or something
 
 2023-05-01: this is an event in the  uk timezone
 #generalGrievous
 
-# uk
+endSection
+endSection
+section uk
 
 2023-05-01: this is an event in the UK timezone
 
 #generalGrievous
 
 
-2023-05-01: this`);
+2023-05-01: this
+endSection`;
 
-    expect(mw.events.children[1].textRanges.whole.to).toBe(322);
+    expect(parse(source).events.children[1].textRanges.whole.to).toBe(source.length);
   });
 
   test("ranges that abut the end of the string 1", () => {
@@ -1722,8 +1725,9 @@ timezone: +5
   });
 
   test("section ranges 1", () => {
-    const s = `# Section
-now: this is podracing`;
+    const s = `section Section
+now: this is podracing
+endSection`;
     const mw = parse(s);
 
     expect(mw.events.children[0].textRanges.whole.from).toBe(0);
@@ -1731,11 +1735,13 @@ now: this is podracing`;
   });
 
   test("section ranges 2", () => {
-    const s = `# Section
+    const s = `section Section
 now: this is podracing 
 
-## New Group
-2025-01-30: hello`;
+section New Group
+2025-01-30: hello
+endSection
+endSection`;
     const mw = parse(s);
 
     const section = mw.events.children[0] as EventGroup;
@@ -1743,15 +1749,15 @@ now: this is podracing
     expect(section.textRanges.whole.to).toBe(s.length);
 
     const group = section.children[1] as EventGroup;
-    expect(group.textRanges.whole.from).toBe(35);
-    expect(group.textRanges.whole.to).toBe(s.length);
+    expect(group.textRanges.whole.from).toBe(s.indexOf("section New Group"));
+    expect(group.textRanges.whole.to).toBe(s.indexOf("endSection") + "endSection".length);
   });
 
-  test("section ranges 2b", () => {
-    const s = `# Section
+  test("unfinished sections extend through EOF", () => {
+    const s = `section Section
 now: this is podracing 
 
-## New Group
+section New Group
 2025-01-30: hello`;
     const mw = parse(s);
 
@@ -1760,7 +1766,7 @@ now: this is podracing
     expect(section.textRanges.whole.to).toBe(s.length);
 
     const group = section.children[1] as EventGroup;
-    expect(group.textRanges.whole.from).toBe(35);
+    expect(group.textRanges.whole.from).toBe(s.indexOf("section New Group"));
     expect(group.textRanges.whole.to).toBe(s.length);
   });
 });
@@ -2025,11 +2031,12 @@ function getEvents(m: ParseResult) {
   return flat(m.events);
 }
 
-describe("markdown-style sections", () => {
-  test.each(sp())("single # section creates a group", (p) => {
+describe("explicit sections", () => {
+  test.each(sp())("single section creates a group", (p) => {
     const mw = p(`
-# My Section
+section My Section
 2024: event inside section
+endSection
 `);
 
     const group = mw.events.children[0] as EventGroup;
@@ -2039,13 +2046,15 @@ describe("markdown-style sections", () => {
     expect(isEvent(group.children[0])).toBe(true);
   });
 
-  test.each(sp())("## creates nested section", (p) => {
+  test.each(sp())("nested section", (p) => {
     const mw = p(`
-# Parent Section
+section Parent Section
 2024: event in parent
 
-## Child Section
+section Child Section
 2025: event in child
+endSection
+endSection
 `);
 
     const parent = mw.events.children[0] as EventGroup;
@@ -2059,13 +2068,15 @@ describe("markdown-style sections", () => {
     expect(child.children).toHaveLength(1);
   });
 
-  test.each(sp())("same-level section closes previous section", (p) => {
+  test.each(sp())("adjacent sections are siblings", (p) => {
     const mw = p(`
-# Section A
+section Section A
 2024: event A
 
-# Section B
+endSection
+section Section B
 2025: event B
+endSection
 `);
 
     expect(mw.events.children).toHaveLength(2);
@@ -2079,19 +2090,23 @@ describe("markdown-style sections", () => {
     expect(sectionB.children).toHaveLength(1);
   });
 
-  test.each(sp())("higher-level section closes all nested sections", (p) => {
+  test.each(sp())("multiple closers return to the root", (p) => {
     const mw = p(`
-# Section A
+section Section A
 2024: event A
 
-## Subsection A1
+section Subsection A1
 2025: event A1
 
-### Sub-subsection A1a
+section Sub-subsection A1a
 2026: event A1a
 
-# Section B
+endSection
+endSection
+endSection
+section Section B
 2027: event B
+endSection
 `);
 
     // Should have 2 top-level sections
@@ -2116,13 +2131,15 @@ describe("markdown-style sections", () => {
     expect(sectionB.children).toHaveLength(1);
   });
 
-  test.each(sp())("## before # is valid (flexible ordering)", (p) => {
+  test.each(sp())("section names do not determine depth", (p) => {
     const mw = p(`
-## Starting with level 2
+section Starting with level 2
 2024: event 1
 
-# Then level 1
+endSection
+section Then level 1
 2025: event 2
+endSection
 `);
 
     expect(mw.events.children).toHaveLength(2);
@@ -2134,14 +2151,17 @@ describe("markdown-style sections", () => {
     expect(second.title).toBe("Then level 1");
   });
 
-  test.each(sp())("### can close ## and start new sibling", (p) => {
+  test.each(sp())("nested siblings share a parent", (p) => {
     const mw = p(`
-# Main
-## Sub 1
+section Main
+section Sub 1
 2024: event
 
-## Sub 2
+endSection
+section Sub 2
 2025: event
+endSection
+endSection
 `);
 
     const main = mw.events.children[0] as EventGroup;
@@ -2157,8 +2177,9 @@ describe("markdown-style sections", () => {
 
   test.each(sp())("section titles are trimmed", (p) => {
     const mw = p(`
-#    Lots of spaces   
+section    Lots of spaces\t
 2024: event
+endSection
 `);
 
     const section = mw.events.children[0] as EventGroup;
@@ -2167,11 +2188,12 @@ describe("markdown-style sections", () => {
 
   test.each(sp())("sections support properties", (p) => {
     const mw = p(`
-# My Section
+section My Section
 color: blue
 description: A nice section
 
 2024: event
+endSection
 `);
 
     const section = mw.events.children[0] as EventGroup;
@@ -2183,8 +2205,9 @@ description: A nice section
 
   test.each(sp())("style property defaults to group", (p) => {
     const mw = p(`
-# My Section
+section My Section
 2024: event
+endSection
 `);
 
     const section = mw.events.children[0] as EventGroup;
@@ -2194,10 +2217,11 @@ description: A nice section
 
   test.each(sp())("style: section is respected", (p) => {
     const mw = p(`
-# My Section
+section My Section
 style: section
 
 2024: event
+endSection
 `);
 
     const section = mw.events.children[0] as EventGroup;
@@ -2206,25 +2230,32 @@ style: section
 
   test.each(sp())("style: group is respected", (p) => {
     const mw = p(`
-# My Section
+section My Section
 style: group
 
 2024: event
+endSection
 `);
 
     const section = mw.events.children[0] as EventGroup;
     expect(section.style).toBe("group");
   });
 
-  test.each(sp())("deep nesting up to 6 levels", (p) => {
+  test.each(sp())("six nested sections", (p) => {
     const mw = p(`
-# Level 1
-## Level 2
-### Level 3
-#### Level 4
-##### Level 5
-###### Level 6
+section Level 1
+section Level 2
+section Level 3
+section Level 4
+section Level 5
+section Level 6
 2024: deeply nested event
+endSection
+endSection
+endSection
+endSection
+endSection
+endSection
 `);
 
     let current: EventGroup = mw.events;
@@ -2250,8 +2281,9 @@ style: group
     const mw = p(`
 2024: root event
 
-# Section
+section Section
 2025: section event
+endSection
 `);
 
     expect(mw.events.children).toHaveLength(2);
@@ -2264,11 +2296,13 @@ style: group
 
   test.each(sp())("events after section ends (at root)", (p) => {
     const mw = p(`
-# Section A
+section Section A
 2024: inside section
 
-# Section B
+endSection
+section Section B
 2025: in section B
+endSection
 `);
 
     // Both sections should be at root level
@@ -2282,19 +2316,25 @@ style: group
 
   test.each(sp())("complex nesting with siblings at multiple levels", (p) => {
     const mw = p(`
-# Chapter 1
-## Section 1.1
+section Chapter 1
+section Section 1.1
 2024: event 1.1
 
-## Section 1.2
+endSection
+section Section 1.2
 2025: event 1.2
 
-### Subsection 1.2.1
+section Subsection 1.2.1
 2026: event 1.2.1
 
-# Chapter 2
-## Section 2.1
+endSection
+endSection
+endSection
+section Chapter 2
+section Section 2.1
 2027: event 2.1
+endSection
+endSection
 `);
 
     expect(mw.events.children).toHaveLength(2);
@@ -2324,17 +2364,22 @@ style: group
   });
 
   test.each(sp())(
-    "jumping from deep level to shallow closes all intermediate",
+    "closing intermediate sections returns to the parent",
     (p) => {
       const mw = p(`
-# Level 1
-## Level 2
-### Level 3
-#### Level 4
+section Level 1
+section Level 2
+section Level 3
+section Level 4
 2024: deep event
 
-## Back to Level 2
+endSection
+endSection
+endSection
+section Back to Level 2
 2025: level 2 event
+endSection
+endSection
 `);
 
       const level1 = mw.events.children[0] as EventGroup;
@@ -2359,10 +2404,12 @@ style: group
 
   test.each(sp())("empty section (no events)", (p) => {
     const mw = p(`
-# Empty Section
+section Empty Section
 
-# Section With Event
+endSection
+section Section With Event
 2024: an event
+endSection
 `);
 
     expect(mw.events.children).toHaveLength(2);
@@ -2380,12 +2427,15 @@ style: group
     "section with only nested sections (no direct events)",
     (p) => {
       const mw = p(`
-# Parent
-## Child 1
+section Parent
+section Child 1
 2024: event 1
 
-## Child 2
+endSection
+section Child 2
 2025: event 2
+endSection
+endSection
 `);
 
       const parent = mw.events.children[0] as EventGroup;
@@ -2400,12 +2450,14 @@ style: group
 
   test.each(sp())("flat iteration includes all events in sections", (p) => {
     const mw = p(`
-# Section 1
+section Section 1
 2024: event 1
 2025: event 2
 
-# Section 2
+endSection
+section Section 2
 2026: event 3
+endSection
 `);
 
     const allEvents = flat(mw.events);
@@ -2414,10 +2466,11 @@ style: group
 
   test.each(sp())("section with timezone property", (p) => {
     const mw = p(`
-# Tokyo Events
+section Tokyo Events
 timezone: Asia/Tokyo
 
 2024-01-01 12:00: New Year in Tokyo
+endSection
 `);
 
     const section = mw.events.children[0] as EventGroup;
@@ -2427,11 +2480,12 @@ timezone: Asia/Tokyo
 
   test.each(sp())("multiple events in a section", (p) => {
     const mw = p(`
-# Project Timeline
+section Project Timeline
 2024-01: Planning
 2024-02: Development
 2024-03: Testing
 2024-04: Launch
+endSection
 `);
 
     const section = mw.events.children[0] as EventGroup;
