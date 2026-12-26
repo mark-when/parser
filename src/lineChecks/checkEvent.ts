@@ -10,7 +10,7 @@ import {
   EDTF_START_REGEX,
   EVENT_START_REGEX,
   BCE_START_REGEX,
-  MARKDOWN_SECTION_REGEX,
+  isSectionBoundary,
   COMPLETION_REGEX,
 } from "../regex.js";
 import {
@@ -32,15 +32,20 @@ function getDateRangeFromBuiltInParsers(
   line: string,
   i: number,
   lengthAtIndex: number[],
-  context: ParsingContext
+  context: ParsingContext,
 ) {
-  let dateRange = getDateRangeFromEDTFRegexMatch(line, i, lengthAtIndex, context);
+  let dateRange = getDateRangeFromEDTFRegexMatch(
+    line,
+    i,
+    lengthAtIndex,
+    context,
+  );
   if (!dateRange) {
     dateRange = getDateRangeFromCasualRegexMatch(
       line,
       i,
       lengthAtIndex,
-      context
+      context,
     );
   }
   if (!dateRange) {
@@ -48,17 +53,17 @@ function getDateRangeFromBuiltInParsers(
       line,
       i,
       lengthAtIndex,
-      context
+      context,
     );
   }
   return dateRange;
 }
 
-function getDateRangeFromLine(
+export function getDateRangeFromLine(
   line: string,
   i: number,
   lengthAtIndex: number[],
-  context: ParsingContext
+  context: ParsingContext,
 ) {
   const priority = customDateSyntaxPriority(context);
   if (priority !== "last") {
@@ -66,7 +71,7 @@ function getDateRangeFromLine(
       line,
       i,
       lengthAtIndex,
-      context
+      context,
     );
     if (custom || priority === "only") {
       return custom;
@@ -77,13 +82,20 @@ function getDateRangeFromLine(
     line,
     i,
     lengthAtIndex,
-    context
+    context,
   );
-  if (builtIn || priority === "last") {
+  if (builtIn) {
     return builtIn;
   }
 
-  return getDateRangeFromCustomDateSyntaxMatch(line, i, lengthAtIndex, context);
+  if (priority === "last") {
+    return getDateRangeFromCustomDateSyntaxMatch(
+      line,
+      i,
+      lengthAtIndex,
+      context,
+    );
+  }
 }
 
 function isEventStart(line: string, context: ParsingContext) {
@@ -106,7 +118,7 @@ function updateParseMetadata(
   event: Event,
   path: Path,
   dateRange: DateRangePart,
-  context: ParsingContext
+  context: ParsingContext,
 ) {
   if (event.id && !context.ids[event.id]) {
     context.ids[event.id] = [...path];
@@ -130,7 +142,7 @@ function updateParseMetadata(
 function checkCompletion(
   dateRange: DateRangePart,
   line: string,
-  context: ParsingContext
+  context: ParsingContext,
 ) {
   const completionMatch = dateRange.eventText.match(COMPLETION_REGEX);
   const indexOfEventText = line.indexOf(dateRange.eventText);
@@ -160,7 +172,7 @@ export function checkEvent(
   lines: string[],
   i: number,
   lengthAtIndex: number[],
-  context: ParsingContext
+  context: ParsingContext,
 ): number {
   let dateRange = getDateRangeFromLine(line, i, lengthAtIndex, context);
   if (!dateRange) {
@@ -183,7 +195,7 @@ export function checkEvent(
     if (
       typeof nextLine !== "string" ||
       isEventStart(nextLine, context) ||
-      nextLine.match(MARKDOWN_SECTION_REGEX)
+      isSectionBoundary(nextLine)
     ) {
       break;
     }
@@ -205,9 +217,50 @@ export function checkEvent(
   const eventDescription = new EventDescription(
     eventGroup,
     matchedListItems,
-    completed
+    completed,
   );
 
+  applyEventTimezone(dateRange, properties, context);
+
+  const eventRange: Range = {
+    from: lengthAtIndex[i],
+    to: lengthAtIndex[end],
+    type: RangeType.Event,
+  };
+
+  const event = new Event(
+    line,
+    properties,
+    propOrder,
+    propRange,
+    dateRange,
+    eventRange,
+    dateRange.dateRangeInText,
+    eventDescription,
+  );
+
+  if (event) {
+    const path = context.push(event);
+    updateParseMetadata(event, path, dateRange, context);
+    if (end - i > 1 && eventRange.to - lengthAtIndex[i + 1] > 0) {
+      context.foldables[lengthAtIndex[i]] = {
+        startIndex: lengthAtIndex[i + 1] - 1,
+        endIndex: eventRange.to - 1,
+        type: "event",
+        foldStartIndex: lengthAtIndex[i + 1] - 1,
+        startLine: i,
+      };
+    }
+  }
+  return end - 1;
+}
+
+/** Apply event-level zones exactly as the document parser does. */
+export function applyEventTimezone(
+  dateRange: DateRangePart,
+  properties: Record<string, any>,
+  context: ParsingContext,
+) {
   const tz = properties.timezone || properties.tz;
   if (tz) {
     if (typeof tz === "string" || typeof tz === "number") {
@@ -273,36 +326,4 @@ export function checkEvent(
       });
     }
   }
-
-  const eventRange: Range = {
-    from: lengthAtIndex[i],
-    to: lengthAtIndex[end],
-    type: RangeType.Event,
-  };
-
-  const event = new Event(
-    line,
-    properties,
-    propOrder,
-    propRange,
-    dateRange,
-    eventRange,
-    dateRange.dateRangeInText,
-    eventDescription
-  );
-
-  if (event) {
-    const path = context.push(event);
-    updateParseMetadata(event, path, dateRange, context);
-    if (end - i > 1 && eventRange.to - lengthAtIndex[i + 1] > 0) {
-      context.foldables[lengthAtIndex[i]] = {
-        startIndex: lengthAtIndex[i + 1] - 1,
-        endIndex: eventRange.to - 1,
-        type: "event",
-        foldStartIndex: lengthAtIndex[i + 1] - 1,
-        startLine: i,
-      };
-    }
-  }
-  return end - 1;
 }

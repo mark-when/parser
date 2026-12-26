@@ -13,6 +13,7 @@ import {
   type Path,
   type Range,
 } from "./Types.js";
+import { isSectionBoundary } from "./regex.js";
 import { parse, parsePastHeader } from "./parse.js";
 import { Foldable, ParseMessage, ParsingContext } from "./ParsingContext.js";
 
@@ -770,9 +771,26 @@ export function incrementalParse(
     return previousParse ? previousParse : bail();
   }
 
+  // Changing a delimiter can reparent arbitrarily many untouched siblings.
+  // Check entire touched lines on both sides, including partially typed markers.
+  const before = text();
+  const after = changes.apply(before);
+  const touchesSection = (doc: Text, from: number, to: number) => {
+    const last = doc.lineAt(to).number;
+    for (let i = doc.lineAt(from).number; i <= last; i++) {
+      if (isSectionBoundary(doc.line(i).text)) return true;
+    }
+    return false;
+  };
+  let structural = false;
+  changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+    structural ||= touchesSection(before, fromA, toA) || touchesSection(after, fromB, toB);
+  });
+  if (structural) return parse(after, previousParse.cache, now);
+
   const _previousParse: ParseResult = { ...previousParse };
   try {
-    return mapParseThroughChanges(_previousParse, changes, text(), now);
+    return mapParseThroughChanges(_previousParse, changes, before, now);
   } catch (e) {
     if ((e as Error).message === "Won't reparse over ided events") {
       return bail();

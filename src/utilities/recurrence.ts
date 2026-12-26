@@ -1,7 +1,6 @@
 import { DateRange, Event, toDateRange, toDateRangeIso } from "../Types.js";
 import { DateTime, Duration } from "luxon";
-import { Recurrence, toJsDates } from "../dateRange/checkRecurrence.js";
-import * as RRule from "@markwhen/rrule";
+import { Recurrence, RRule, toJsDates } from "../dateRange/checkRecurrence.js";
 
 export const expand = (
   dateRange: DateRange,
@@ -11,7 +10,7 @@ export const expand = (
   const instanceDuration = dateRange.toDateTime.diff(dateRange.fromDateTime);
   recurrence.dtstart = dateRange.fromDateTime.toISO()!;
 
-  const rule = new RRule.RRule(toJsDates(recurrence));
+  const rule = new RRule(toJsDates(recurrence));
   const expansion: DateTime[] = [];
   rule.all((d, i) => {
     if (i >= limit) {

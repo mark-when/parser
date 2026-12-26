@@ -2,6 +2,7 @@ import { ChangeSet, ChangeSpec, Text } from "@codemirror/state";
 import { parse, ParseResult } from "../src/index";
 import { incrementalParse } from "../src/incremental";
 import { DateTime } from "luxon";
+import "./equivalentUtcOffsets";
 import { performance } from "perf_hooks";
 import { resolve } from "path";
 import { readFileSync, writeFileSync } from "fs";
@@ -93,11 +94,11 @@ const docs: [string, ChangeSpec][] = [
         from: 300,
         insert: " ",
       },
-      345
+      grievous345.length
     ),
   ],
   [now10, ChangeSet.of({ from: 10, insert: "!" }, 10)],
-  [grievous277, ChangeSet.of({ insert: "now: ", from: 85 }, 277)],
+  [grievous277, ChangeSet.of({ insert: "now: ", from: 85 }, grievous277.length)],
   // [large, ChangeSet.of({ insert: "hello", from: 1000 }, large.length)],
   // [
   //   large.substring(1800),
@@ -160,6 +161,26 @@ describe("incremental parsing", () => {
   test.each(docs)("is the same", (original, changes) => {
     const changeSet = ChangeSet.of(changes, original.length);
     assertParity(original, changeSet);
+  });
+
+  test.each([
+    ["endSection", "endSection", "endSectio"],
+    ["endSection", "endSectio", "endSection"],
+    ["section Child", "section Child", "# Child"],
+    ["section Child", "# Child", "section Child"],
+    ["# Heading", "# Heading", "## New heading"],
+    ["Dinner", "Dinner", "Dinner and a movie"],
+  ])("section edit at %s from %s to %s matches a full parse", (marker, before, after) => {
+    const seed = `section Family
+section Child
+2027: Dinner
+# Heading
+endSection
+2028: Parent
+endSection
+2029: Root`.replace(marker, before);
+    const from = seed.indexOf(before);
+    assertParity(seed, ChangeSet.of({ from, to: from + before.length, insert: after }, seed.length));
   });
 
   describe("multiple changes in one ChangeSet", () => {
@@ -364,8 +385,8 @@ describe("incremental parsing", () => {
     const ex = `
 title: a new begi
 
-# All Projects
-## Project 1 #Project1
+section All Projects
+section Project 1 #Project1
 // Supports ISO8601
 2025-01/2025-03: Sub task #John
 2025-03/2025-06: Sub task 2 #Michelle
@@ -383,9 +404,12 @@ forthwith
 4/24/2025: this is a truly momentous day for everyone so to speak?
 
 
-## this is group
+endSection
+section this is group
 
 
+endSection
+endSection
 `;
     const change = ChangeSet.of(
       {

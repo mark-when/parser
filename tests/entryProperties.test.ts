@@ -232,15 +232,17 @@ describe("prop order", () => {
   test("propOrder is correct 1", () => {
     const mw = `1999-09: birthday
 
-# Happy events
+section Happy events
 someKey: some value
 otherKey: other value
 
-# Sad events
+endSection
+section Sad events
 property: value
 abc: 123
 
-1995: another event`;
+1995: another event
+endSection`;
 
     const events = parse(mw);
     for (const { eventy } of iter(events.events)) {
@@ -282,15 +284,17 @@ describe("group properties", () => {
   test.each(sp())("group can have properties", () => {
     const mw = `1999-09: birthday
 
-# Happy events
+section Happy events
 someKey: some value
 otherKey: other value
 
-# Sad events
+endSection
+section Sad events
 property: value
 abc: 123
 
-1995: another event`;
+1995: another event
+endSection`;
 
     const events = parse(mw);
     for (const { eventy } of iter(events.events)) {
@@ -321,32 +325,35 @@ abc: 123
 
 describe("property indices", () => {
   test("has proper indices 1", () => {
-    const mw = parse(`# my group
-prop: value`);
+    const mw = parse(`section my group
+prop: value
+endSection`);
     const group = mw.events.children[0];
-    expect(group.textRanges.properties?.from).toBe(11);
-    expect(group.textRanges.properties?.to).toBe(22);
+    expect(group.textRanges.properties?.from).toBe(17);
+    expect(group.textRanges.properties?.to).toBe(28);
   });
 
   test("has proper indices 2", () => {
-    const mw = parse(`# my group
+    const mw = parse(`section my group
 prop: value
+endSection
 `);
     const group = mw.events.children[0];
-    expect(group.textRanges.properties?.from).toBe(11);
-    expect(group.textRanges.properties?.to).toBe(22);
+    expect(group.textRanges.properties?.from).toBe(17);
+    expect(group.textRanges.properties?.to).toBe(28);
   });
 
   test("has proper indices 3", () => {
-    const mw = parse(`# my group
+    const mw = parse(`section my group
 prop: value
 
 2024: neat
 key:
-  other: value`);
+  other: value
+endSection`);
     const group = nthEvent(mw, 0);
-    expect(group.textRanges.properties?.from).toBe(35);
-    expect(group.textRanges.properties?.to).toBe(54);
+    expect(group.textRanges.properties?.from).toBe(41);
+    expect(group.textRanges.properties?.to).toBe(60);
   });
 });
 
@@ -362,94 +369,110 @@ const replace = (
 
 describe("setting eventy properties", () => {
   test.each(sp())("can set group property", () => {
-    const mw = `# My group
-2022-04: Birthday month`;
+    const mw = `section My group
+2022-04: Birthday month
+endSection`;
 
     const toInsert = entrySet(mw, [0], { key: "value" });
-    expect(replace(mw, toInsert)).toBe(`# My group
+    expect(replace(mw, toInsert)).toBe(`section My group
   key: value
-2022-04: Birthday month`);
+2022-04: Birthday month
+endSection`);
   });
 
   test.each(sp())("can set event property", () => {
-    const mw = `# My group
+    const mw = `section My group
 2022-04: Birthday month
-## nested
-2026-04: Another birthday month`;
+section nested
+2026-04: Another birthday month
+endSection
+endSection`;
 
     const toInsert = entrySet(mw, [0, 1, 0], { key: "value" });
-    expect(replace(mw, toInsert)).toBe(`# My group
+    expect(replace(mw, toInsert)).toBe(`section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
       key: value
-`);
+endSection
+endSection`);
   });
 
   test.each(sp())("can set nested event property", () => {
-    const mw = `# My group
+    const mw = `section My group
 2022-04: Birthday month
-## nested
-2026-04: Another birthday month`;
+section nested
+2026-04: Another birthday month
+endSection
+endSection`;
 
     const toInsert = entrySet(mw, [0, 1], {
       layer: { nested: ["array", "of", "values"] },
     });
-    expect(replace(mw, toInsert)).toBe(`# My group
+    expect(replace(mw, toInsert)).toBe(`section My group
 2022-04: Birthday month
-## nested
+section nested
     layer:
       nested: ["array", "of", "values"]
-2026-04: Another birthday month`);
+2026-04: Another birthday month
+endSection
+endSection`);
   });
 
   test.each(sp())("can set prop on last eventy", () => {
-    const mw = `# My group
+    const mw = `section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
 
-now: hi`;
+now: hi
+endSection
+endSection`;
 
     const toInsert = entrySet(mw, [0, 1, 1], { layer: { nested: 12 } });
-    expect(replace(mw, toInsert)).toBe(`# My group
+    expect(replace(mw, toInsert)).toBe(`section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
 
 now: hi
       layer:
         nested: 12
-`);
+endSection
+endSection`);
   });
 
   test.each(sp())("can use hex values as properties", () => {
-    const mw = `# My group
-2022-04: Birthday month`;
+    const mw = `section My group
+2022-04: Birthday month
+endSection`;
 
     const toInsert = entrySet(mw, [0], { key: "#123fde" });
-    expect(replace(mw, toInsert)).toBe(`# My group
+    expect(replace(mw, toInsert)).toBe(`section My group
   key: #123fde
-2022-04: Birthday month`);
+2022-04: Birthday month
+endSection`);
   });
 
   test.each(sp())("nested values are preserved", () => {
-    const mw = `# My group
+    const mw = `section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
 property: value
 other: thing
 layer:
   random: false
 
-now: hi`;
+now: hi
+endSection
+endSection`;
 
     const toInsert = entrySet(mw, [0, 1, 0], { layer: { nested: 12 } }, true);
     const replaced = replace(mw, toInsert);
-    expect(replaced).toBe(`# My group
+    expect(replaced).toBe(`section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
       property: value
       other: thing
@@ -457,13 +480,15 @@ now: hi`;
         random: false
         nested: 12
 
-now: hi`);
+now: hi
+endSection
+endSection`);
   });
 
   test("deleting values", () => {
-    const mw = `# My group
+    const mw = `section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
 property: value
 other: thing
@@ -471,23 +496,27 @@ layer:
   random: false
   nested: 12
 
-now: hi`;
+now: hi
+endSection
+endSection`;
 
     const toInsert = entrySet(mw, [0, 1, 0], { layer: undefined });
     const replaced = replace(mw, toInsert);
-    expect(replaced).toBe(`# My group
+    expect(replaced).toBe(`section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
 
 
-now: hi`);
+now: hi
+endSection
+endSection`);
   });
 
   test("deleting values merge", () => {
-    const mw = `# My group
+    const mw = `section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
 property: value
 other: thing
@@ -495,17 +524,21 @@ layer:
   random: false
   nested: 12
 
-now: hi`;
+now: hi
+endSection
+endSection`;
 
     const toInsert = entrySet(mw, [0, 1, 0], { layer: undefined }, true);
     const replaced = replace(mw, toInsert);
-    expect(replaced).toBe(`# My group
+    expect(replaced).toBe(`section My group
 2022-04: Birthday month
-## nested
+section nested
 2026-04: Another birthday month
       property: value
       other: thing
 
-now: hi`);
+now: hi
+endSection
+endSection`);
   });
 });

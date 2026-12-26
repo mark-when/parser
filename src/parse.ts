@@ -19,13 +19,14 @@ import {
   ISOMap,
   dateRangeToString,
 } from "./utilities/dateRangeToString.js";
-import { checkMarkdownSection } from "./lineChecks/checkMarkdownSection.js";
+import { isSectionBoundary } from "./regex.js";
+import { checkSection } from "./lineChecks/checkSection.js";
 import { Text } from "@codemirror/state";
 import { linesAndLengths } from "./lines.js";
 
 // The bump script looks for this line specifically,
 // if you edit it you need to edit the bump script as well
-const version = "1.2.0";
+const version = "2.0.0";
 
 export function parseDateRange(
   dateRangeString: string
@@ -100,7 +101,7 @@ export function parsePastHeader(
       i++;
       continue;
     }
-    const possibleSection = checkMarkdownSection(lines, i, lengthAtIndex, context);
+    const possibleSection = checkSection(lines, i, lengthAtIndex, context);
     if (possibleSection) {
       i = possibleSection.end;
       continue;
@@ -113,37 +114,19 @@ export function parsePastHeader(
     i = checkEvent(line, lines, i, lengthAtIndex, context) + 1;
   }
 
-  if (to === undefined) {
-    const lastLineIndex = i - 1;
-    const endPos = lengthAtIndex[lastLineIndex] + lines[lastLineIndex].length;
-    const endLineTo = { line: lastLineIndex, index: lines[lastLineIndex].length };
-    
-    // Close all open sections (tracked by sectionLevels)
-    // Each sectionLevel corresponds to a path depth, so we need to pop
-    // back to that depth before closing
-    while (context.sectionLevels.length > 0) {
-      context.sectionLevels.pop();
-      
-      // The section is at depth equal to current sectionLevels.length
-      // (after popping, since sectionLevels[0] = depth 1, etc.)
-      // We need to pop currentPath back to that depth, then close the section
-      // Note: currentPath has an extra element for "where children go", so we
-      // need to account for that (+2 instead of +1)
-      const targetDepth = context.sectionLevels.length;
-      
-      // Pop to the section level (not including events inside)
-      // +2 accounts for: +1 for 0-indexing vs depth, +1 for child placeholder
-      while (context.currentPath.length > targetDepth + 2) {
-        context.currentPath.pop();
-      }
-      
-      context.endCurrentGroup(endPos, endLineTo);
-    }
-    
-    // Close any remaining nested groups (shouldn't happen with pure markdown sections,
-    // but keeps backward compatibility)
-    while (context.currentPath.length > 1) {
-      context.endCurrentGroup(endPos, endLineTo);
+  if (to === undefined && context.foldableSections.length) {
+    const lastLine = lines.length - 1;
+    const index = lines[lastLine].length;
+    const endPos = lengthAtIndex[lastLine] + index;
+    // Keep unfinished sections usable while editing, including nested ones.
+    while (context.foldableSections.length) {
+      const opening = context.currentFoldableSection();
+      context.parseMessages.push({
+        type: "warning",
+        message: "Missing endSection",
+        pos: [opening.startIndex!, opening.endIndex],
+      });
+      context.endCurrentGroup(endPos, { line: lastLine, index });
     }
   }
   return context;
@@ -200,7 +183,7 @@ export function parseICal(
       const adjustedDescription = event.description
         .split("\n")
         .map((line) => {
-          if (parseDateRange(line)) {
+          if (isSectionBoundary(line) || parseDateRange(line)) {
             return `. ${line}`;
           }
           return line;

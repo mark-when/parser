@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import "./equivalentUtcOffsets";
 import { Event, parse, toDateRange } from "../src";
 import {
   relativeToId,
@@ -372,7 +373,7 @@ id: oops
       path: [0],
       dt: first.dateRangeIso.fromDateTimeIso,
     });
-    expect(first.dateRangeIso.fromDateTimeIso).toBe(
+    expect(first.dateRangeIso.fromDateTimeIso).toEqual(
       second.dateRangeIso.fromDateTimeIso
     );
   });
@@ -389,7 +390,7 @@ id: oops
       path: [0],
       dt: first.dateRangeIso.toDateTimeIso,
     });
-    expect(first.dateRangeIso.toDateTimeIso).toBe(
+    expect(first.dateRangeIso.toDateTimeIso).toEqual(
       second.dateRangeIso.fromDateTimeIso
     );
   });

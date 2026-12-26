@@ -9,7 +9,7 @@ import {
   BCE_START_REGEX,
   EDTF_START_REGEX,
   EVENT_START_REGEX,
-  MARKDOWN_SECTION_REGEX,
+  isSectionBoundary,
 } from "./regex.js";
 import { parseZone } from "./zones/parseZone.js";
 import {
@@ -34,7 +34,7 @@ const eventsStarted = (line: string) =>
   !!line.match(EDTF_START_REGEX) ||
   !!line.match(EVENT_START_REGEX) ||
   !!line.match(BCE_START_REGEX) ||
-  !!line.match(MARKDOWN_SECTION_REGEX);
+  isSectionBoundary(line);
 
 const threeDashRegex = /^---/;
 
@@ -114,7 +114,7 @@ export function parseProperties(
           from: from + leadingWhitespaceLength + keyMatch[1].length + 1,
           to: from + line.length,
         });
-        propertyLines.push(line);
+        propertyLines.push(line.replace(/\r$/, ""));
         if (firstPropertiesLineIndexWithText === -1) {
           firstPropertiesLineIndexWithText = propertiesEndLineIndex;
         }

@@ -1,3 +1,19 @@
+## 2.0.0
+
+- Breaking change: use `section Title` and a standalone `endSection` to group events. Markdown headings stay in event descriptions.
+- Section properties support `expanded: false` alongside `style: group` and `style: section`. Unmatched delimiters produce warnings.
+- Added `markwhen-convert-sections` to convert heading-based documents. See the [migration instructions](./README.md#migrating-sections-from-1x).
+
+## 1.3.0
+
+- Added `formatEventDateRange` for validated range edits in document context. Custom date captures retain their syntax; transformed rules can define `output` templates.
+- Added `customDateRule` metadata to parsed custom events and ranges.
+- Formatting preserves exact endpoints and returns `undefined` when the active syntax cannot represent an edit, including under `priority: only`.
+- Candidate validation uses document parsing with the original event suffix, preserving recurrence and rejecting output that becomes a comment or section.
+- Fixed recurrence parsing and expansion when importing the ESM package directly in Node.
+- Fixed custom rule fallback with `priority: last`, custom event colon positions when dates contain times, and calendar arithmetic across daylight saving changes.
+- Custom precision detection now ignores quoted literals and treats Luxon `L` tokens as months.
+
 ## 1.2.0
 
 - Added `paragraphBreak` supplemental blocks so blank lines in event descriptions are preserved in output
