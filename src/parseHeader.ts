@@ -328,7 +328,8 @@ export function parseHeader(
   }
 
   try {
-    const parsedHeader = YAML.parse(headerLines.join("\n"));
+    // Joining restores all but the last CRLF. Keep internal CRLFs for YAML error offsets.
+    const parsedHeader = YAML.parse(headerLines.join("\n").replace(/\r$/, ""));
     if (parsedHeader.view && typeof parsedHeader.view === "string") {
       parsedHeader.view = stringEmailListToArray(parsedHeader.view as string);
     }
