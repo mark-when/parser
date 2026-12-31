@@ -104,6 +104,19 @@ now: event`);
     expect(nthEvent(mw, 0).firstLine.datePart).toBe("now");
   });
 
+  test.each(["\r\n", "\r\n\r\n"])(
+    "parses a CRLF header ending in %j before the closing dashes",
+    (ending) => {
+      const mw = parse(
+        `---\r\ntitle: x\r\n#holiday: #f00${ending}---\r\nnow: event`
+      );
+
+      expect(mw.parseMessages).toEqual([]);
+      expect(mw.header.title).toBe("x");
+      expect(mw.header[")holiday"]).toBe(")f00");
+    }
+  );
+
   test.each(sp())("can use three dashes", () => {
     const mw = parse(`
 ---
@@ -606,6 +619,13 @@ objectAsValue:
 });
 
 describe("errors and warnings", () => {
+  test("reports duplicate header keys at their original CRLF offsets", () => {
+    const mw = "---\r\ntitle: x\r\ntitle: y\r\n---";
+    const parsed = parse(mw);
+
+    expect(parsed.parseMessages[0].pos[0]).toBe(mw.lastIndexOf("title"));
+  });
+
   test("parsing errors are reported 1", () => {
     const mw = `---
 key: value
