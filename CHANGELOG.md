@@ -1,3 +1,7 @@
+## 2.0.1
+
+- Preserve frontmatter and tag colors in files with Windows (CRLF) line endings, including when a blank line precedes the closing `---`. YAML errors still point to the original text.
+
 ## 2.0.0
 
 - Breaking change: use `section Title` and a standalone `endSection` to group events. Markdown headings stay in event descriptions.

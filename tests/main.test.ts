@@ -1941,6 +1941,14 @@ describe("recurrence", () => {
 });
 
 describe("premature year parsing", () => {
+  // A time earlier than now rolls into tomorrow, possibly into the next year.
+  beforeAll(() => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 31, 9) });
+  });
+  afterAll(() => {
+    jest.useRealTimers();
+  });
+
   test.each(sp())("two digits aren't parsed as a year", (p) => {
     const string = "12: this should be noon";
     const mw = p(string);

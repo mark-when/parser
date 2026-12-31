@@ -26,7 +26,7 @@ import { linesAndLengths } from "./lines.js";
 
 // The bump script looks for this line specifically,
 // if you edit it you need to edit the bump script as well
-const version = "2.0.0";
+const version = "2.0.1";
 
 export function parseDateRange(
   dateRangeString: string
