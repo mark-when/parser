@@ -52,6 +52,16 @@ describe("Regular dates parsing", () => {
       expectedFrom: DateTime.fromObject({ year: -585, month: 1, day: 1 }),
       expectedTo: DateTime.fromObject({ year: 70, month: 1, day: 1 }),
     },
+    {
+      mwInput: "586 bce: The Siege of Jerusalem",
+      expectedFrom: DateTime.fromObject({ year: -585, month: 1, day: 1 }),
+      expectedTo: DateTime.fromObject({ year: -584, month: 1, day: 1 }),
+    },
+    {
+      mwInput: "285-247 bc: Ptolemy II Philadelphus",
+      expectedFrom: DateTime.fromObject({ year: -284, month: 1, day: 1 }),
+      expectedTo: DateTime.fromObject({ year: -246, month: 1, day: 1 }),
+    },
   ];
 
   // Test Each case against parseDateRange
