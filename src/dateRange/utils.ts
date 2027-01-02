@@ -354,7 +354,8 @@ export function getYearNotationToDatetime(
     year = parseInt(year);
   }
 
-  if (yearNotation && (yearNotation === "BCE" || yearNotation === "BC")) {
+  // BCE_START_REGEX ignores case, so the notation can be "bce" too.
+  if (yearNotation && ["BCE", "BC"].includes(yearNotation.toUpperCase())) {
     /**
      * It's a negative date and we need to remove 1 year to get the correct year
      * The reason is that the year 0 does not exist in the Gregorian calendar
